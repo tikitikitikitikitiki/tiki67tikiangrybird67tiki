@@ -58,7 +58,7 @@
 
     <div id="start-overlay">
         <h1>화면을 터치하세요!</h1>
-        <p>8개의 사운드가 동시에 무한 재생됩니다.</p>
+        <p>노래와 효과음이 무한 재생됩니다.</p>
     </div>
 
     <img id="meme-image" src="six-sevan.gif" alt="Meme Image">
@@ -66,32 +66,56 @@
     <script>
         const overlay = document.getElementById('start-overlay');
 
-        // 정리하신 8개의 오디오 파일 목록
-        const fileList = [
-            "My little Soda Pop.mp3",
-            "TIKI TIKI.mp3",
-            "Yara Yara Ya Phonk (Slowed).mp3",
-            "bark-fart-sfx_144bpm.wav",
+        // 1. 순서대로 따로 나올 3곡 (끝나면 다음 곡으로 자동 전환 후 무한 반복)
+        const sequentialFiles = [
             "gubby this gubby that.mp3",
+            "TIKI TIKI.mp3",
+            "Yara Yara Ya Phonk (Slowed).mp3"
+        ];
+
+        // 2. 동시에 계속 무한 재생될 나머지 5개 파일
+        const simultaneousFiles = [
+            "My little Soda Pop.mp3",
+            "bark-fart-sfx_144bpm.wav",
             "ogryzek-type-bass-aura_C_major.wav",
             "ogryzek-type-bass-aura_G.wav",
             "ogryzek-type-plucked-synth-aura_C.wav"
         ];
 
-        // 띄어쓰기와 괄호를 안전하게 변환하여 오디오 객체 생성
-        const audios = fileList.map(file => {
+        // 동시 재생 오디오 세팅
+        const simultaneousAudios = simultaneousFiles.map(file => {
             const audio = new Audio(encodeURIComponent(file));
             audio.loop = true;
             audio.preload = 'auto';
             return audio;
         });
 
+        // 순차 재생 오디오 세팅
+        let currentIndex = 0;
+        const sequentialPlayer = new Audio(encodeURIComponent(sequentialFiles[currentIndex]));
+        sequentialPlayer.preload = 'auto';
+
+        // 한 곡이 끝날 때마다 다음 곡으로 넘어가도록 설정
+        sequentialPlayer.addEventListener('ended', () => {
+            currentIndex = (currentIndex + 1) % sequentialFiles.length;
+            sequentialPlayer.src = encodeURIComponent(sequentialFiles[currentIndex]);
+            sequentialPlayer.play().catch(e => console.log("다음 곡 재생 대기:", e));
+        });
+
+        // 전체 재생 실행 함수
         function playAllForce() {
-            audios.forEach(audio => {
+            // 순차 재생 시작
+            sequentialPlayer.muted = false;
+            sequentialPlayer.volume = 1.0;
+            sequentialPlayer.play().catch(e => console.log("순차 재생 대기:", e));
+
+            // 동시 재생 시작
+            simultaneousAudios.forEach(audio => {
                 audio.muted = false;
                 audio.volume = 1.0;
-                audio.play().catch(e => console.log("재생 대기:", e));
+                audio.play().catch(e => console.log("동시 재생 대기:", e));
             });
+
             overlay.style.display = 'none';
         }
 
@@ -99,14 +123,19 @@
         overlay.addEventListener('click', playAllForce);
         overlay.addEventListener('touchstart', playAllForce);
 
-        // 접속 즉시 자동 재생 시도
+        // 페이지 접속 즉시 자동 재생 시도
         window.addEventListener('load', () => {
-            Promise.all(audios.map(a => a.play()))
+            const allPromises = [
+                sequentialPlayer.play(),
+                ...simultaneousAudios.map(a => a.play())
+            ];
+
+            Promise.all(allPromises)
                 .then(() => {
                     overlay.style.display = 'none';
                 })
                 .catch(() => {
-                    // 브라우저가 자동재생을 막으면 터치 안내 화면 유지
+                    // 자동재생 차단 시 터치 유도 화면 유지
                 });
         });
     </script>
