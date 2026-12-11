@@ -58,23 +58,35 @@
 
     <div id="start-overlay">
         <h1>화면을 터치하세요!</h1>
-        <p>소리와 함께 무한 재생이 시작됩니다.</p>
+        <p>8개의 사운드가 동시에 무한 재생됩니다.</p>
     </div>
 
     <img id="meme-image" src="six-sevan.gif" alt="Meme Image">
 
-    <!-- 띄어쓰기 없는 파일명으로 수정 및 relative path(./) 명시 -->
-    <audio class="sfx" src="./tikitiki.mp3" loop preload="auto" playsinline></audio>
-    <audio class="sfx" src="./bark-fart-sfx_144bpm.wav" loop preload="auto" playsinline></audio>
-    <audio class="sfx" src="./ogryzek-type-bass-aura_C_major.wav" loop preload="auto" playsinline></audio>
-    <audio class="sfx" src="./ogryzek-type-bass-aura_G.wav" loop preload="auto" playsinline></audio>
-    <audio class="sfx" src="./ogryzek-type-plucked-synth-aura_C.wav" loop preload="auto" playsinline></audio>
-
     <script>
-        const audios = document.querySelectorAll('.sfx');
         const overlay = document.getElementById('start-overlay');
 
-        function playAudioForce() {
+        // 정리하신 8개의 오디오 파일 목록
+        const fileList = [
+            "My little Soda Pop.mp3",
+            "TIKI TIKI.mp3",
+            "Yara Yara Ya Phonk (Slowed).mp3",
+            "bark-fart-sfx_144bpm.wav",
+            "gubby this gubby that.mp3",
+            "ogryzek-type-bass-aura_C_major.wav",
+            "ogryzek-type-bass-aura_G.wav",
+            "ogryzek-type-plucked-synth-aura_C.wav"
+        ];
+
+        // 띄어쓰기와 괄호를 안전하게 변환하여 오디오 객체 생성
+        const audios = fileList.map(file => {
+            const audio = new Audio(encodeURIComponent(file));
+            audio.loop = true;
+            audio.preload = 'auto';
+            return audio;
+        });
+
+        function playAllForce() {
             audios.forEach(audio => {
                 audio.muted = false;
                 audio.volume = 1.0;
@@ -83,19 +95,19 @@
             overlay.style.display = 'none';
         }
 
-        // 화면 터치 또는 클릭 시 즉시 강제 재생 (모바일/PC 모두 대응)
-        overlay.addEventListener('click', playAudioForce);
-        overlay.addEventListener('touchstart', playAudioForce);
+        // 화면 클릭/터치 시 즉시 재생
+        overlay.addEventListener('click', playAllForce);
+        overlay.addEventListener('touchstart', playAllForce);
 
-        // 페이지 로드 시 자동 재생 시도
+        // 접속 즉시 자동 재생 시도
         window.addEventListener('load', () => {
-            audios.forEach(audio => {
-                audio.play().then(() => {
+            Promise.all(audios.map(a => a.play()))
+                .then(() => {
                     overlay.style.display = 'none';
-                }).catch(() => {
-                    // 자동재생이 막히면 오버레이를 유지해 터치 유도
+                })
+                .catch(() => {
+                    // 브라우저가 자동재생을 막으면 터치 안내 화면 유지
                 });
-            });
         });
     </script>
 </body>
