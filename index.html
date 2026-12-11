@@ -58,7 +58,7 @@
 
     <div id="start-overlay">
         <h1>화면을 터치하세요!</h1>
-        <p>노래와 효과음이 무한 재생됩니다.</p>
+        <p>노래는 한 곡씩 차례대로, 효과음은 동시에 무한 재생됩니다.</p>
     </div>
 
     <img id="meme-image" src="six-sevan.gif" alt="Meme Image">
@@ -66,77 +66,69 @@
     <script>
         const overlay = document.getElementById('start-overlay');
 
-        // 1. 순서대로 따로 나올 3곡 (끝나면 다음 곡으로 자동 전환 후 무한 반복)
-        const sequentialFiles = [
+        // 1. 노래 4곡: 한 곡이 끝나면 다음 곡이 따로 나옴 (무한 반복)
+        const songFiles = [
             "gubby this gubby that.mp3",
             "TIKI TIKI.mp3",
-            "Yara Yara Ya Phonk (Slowed).mp3"
+            "Yara Yara Ya Phonk (Slowed).mp3",
+            "My little Soda Pop.mp3"
         ];
 
-        // 2. 동시에 계속 무한 재생될 나머지 5개 파일
-        const simultaneousFiles = [
-            "My little Soda Pop.mp3",
+        // 2. 효과음 4개: 처음부터 끝까지 동시에 겹쳐서 계속 나옴
+        const sfxFiles = [
             "bark-fart-sfx_144bpm.wav",
             "ogryzek-type-bass-aura_C_major.wav",
             "ogryzek-type-bass-aura_G.wav",
             "ogryzek-type-plucked-synth-aura_C.wav"
         ];
 
-        // 동시 재생 오디오 세팅
-        const simultaneousAudios = simultaneousFiles.map(file => {
+        // 효과음 세팅 (동시 무한 반복)
+        const sfxAudios = sfxFiles.map(file => {
             const audio = new Audio(encodeURIComponent(file));
             audio.loop = true;
             audio.preload = 'auto';
             return audio;
         });
 
-        // 순차 재생 오디오 세팅
+        // 노래 세팅 (한 곡씩 순차 재생)
         let currentIndex = 0;
-        const sequentialPlayer = new Audio(encodeURIComponent(sequentialFiles[currentIndex]));
-        sequentialPlayer.preload = 'auto';
+        const songPlayer = new Audio(encodeURIComponent(songFiles[currentIndex]));
+        songPlayer.preload = 'auto';
 
-        // 한 곡이 끝날 때마다 다음 곡으로 넘어가도록 설정
-        sequentialPlayer.addEventListener('ended', () => {
-            currentIndex = (currentIndex + 1) % sequentialFiles.length;
-            sequentialPlayer.src = encodeURIComponent(sequentialFiles[currentIndex]);
-            sequentialPlayer.play().catch(e => console.log("다음 곡 재생 대기:", e));
+        songPlayer.addEventListener('ended', () => {
+            currentIndex = (currentIndex + 1) % songFiles.length;
+            songPlayer.src = encodeURIComponent(songFiles[currentIndex]);
+            songPlayer.play().catch(e => console.log("다음 곡 재생 대기:", e));
         });
 
-        // 전체 재생 실행 함수
         function playAllForce() {
-            // 순차 재생 시작
-            sequentialPlayer.muted = false;
-            sequentialPlayer.volume = 1.0;
-            sequentialPlayer.play().catch(e => console.log("순차 재생 대기:", e));
+            songPlayer.muted = false;
+            songPlayer.volume = 1.0;
+            songPlayer.play().catch(e => console.log("노래 재생 대기:", e));
 
-            // 동시 재생 시작
-            simultaneousAudios.forEach(audio => {
+            sfxAudios.forEach(audio => {
                 audio.muted = false;
                 audio.volume = 1.0;
-                audio.play().catch(e => console.log("동시 재생 대기:", e));
+                audio.play().catch(e => console.log("효과음 재생 대기:", e));
             });
 
             overlay.style.display = 'none';
         }
 
-        // 화면 클릭/터치 시 즉시 재생
         overlay.addEventListener('click', playAllForce);
         overlay.addEventListener('touchstart', playAllForce);
 
-        // 페이지 접속 즉시 자동 재생 시도
         window.addEventListener('load', () => {
             const allPromises = [
-                sequentialPlayer.play(),
-                ...simultaneousAudios.map(a => a.play())
+                songPlayer.play(),
+                ...sfxAudios.map(a => a.play())
             ];
 
             Promise.all(allPromises)
                 .then(() => {
                     overlay.style.display = 'none';
                 })
-                .catch(() => {
-                    // 자동재생 차단 시 터치 유도 화면 유지
-                });
+                .catch(() => {});
         });
     </script>
 </body>
