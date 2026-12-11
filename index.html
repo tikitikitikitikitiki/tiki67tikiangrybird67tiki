@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>자동 반복 재생 페이지</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body, html {
+            width: 100%;
+            height: 100%;
+            background-color: #000;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Malgun Gothic', sans-serif;
+        }
+        /* 이미지 스타일 (화면 꽉 차게 비율 유지 + 흔들림 효과) */
+        #meme-image {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            animation: pulse 0.4s infinite alternate;
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            100% { transform: scale(1.04); }
+        }
+        /* 브라우저 자동재생 차단 우회용 시작 화면 */
+        #start-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            color: #fff;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 999;
+            cursor: pointer;
+            text-align: center;
+        }
+        #start-overlay h1 {
+            font-size: 2rem;
+            margin-bottom: 10px;
+            color: #d86cff;
+            text-shadow: 0 0 10px #a020f0;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 클릭 유도 오버레이 (자동 재생 성공 시 자동으로 사라짐) -->
+    <div id="start-overlay" onclick="startAll()">
+        <h1>화면을 터치하세요!</h1>
+        <p>소리와 함께 무한 재생이 시작됩니다.</p>
+    </div>
+
+    <!-- 이미지 파일 (파일명을 실제 이미지 이름으로 맞추세요) -->
+    <img id="meme-image" src="image.jpg" alt="Meme Image">
+
+    <!-- 오디오 파일 3개 (loop 속성으로 각각 무한 반복) -->
+    <audio id="audio1" src="sound1.mp3" loop preload="auto"></audio>
+    <audio id="audio2" src="sound2.mp3" loop preload="auto"></audio>
+    <audio id="audio3" src="sound3.mp3" loop preload="auto"></audio>
+
+    <script>
+        const audios = [
+            document.getElementById('audio1'),
+            document.getElementById('audio2'),
+            document.getElementById('audio3')
+        ];
+        const overlay = document.getElementById('start-overlay');
+
+        // 3개의 오디오를 동시에 무한 재생하는 함수
+        function startAll() {
+            let playPromises = audios.map(audio => {
+                audio.volume = 1.0; // 볼륨 최대 (필요시 0.1 ~ 1.0 조절)
+                return audio.play();
+            });
+
+            Promise.all(playPromises)
+                .then(() => {
+                    // 재생 성공 시 오버레이 숨김
+                    overlay.style.display = 'none';
+                })
+                .catch(error => {
+                    // 브라우저가 자동재생을 막았을 경우 오버레이 유지
+                    console.log("자동 재생 차단됨. 사용자 클릭 대기 중...");
+                });
+        }
+
+        // 페이지 접속 즉시 자동 재생 시도
+        window.addEventListener('DOMContentLoaded', () => {
+            startAll();
+        });
+    </script>
+</body>
+</html>
