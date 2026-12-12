@@ -1,136 +1,156 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TIKI TIKI</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-        body, html {
-            width: 100%;
-            height: 100%;
-            background-color: #000;
-            overflow: hidden;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            font-family: 'Malgun Gothic', sans-serif;
-        }
-        #meme-image {
-            max-width: 100%;
-            max-height: 100%;
-            object-fit: contain;
-            animation: pulse 0.4s infinite alternate;
-        }
-        @keyframes pulse {
-            0% { transform: scale(1); }
-            100% { transform: scale(1.04); }
-        }
-        #start-overlay {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(0, 0, 0, 0.85);
-            color: #fff;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            z-index: 999;
-            cursor: pointer;
-            text-align: center;
-        }
-        #start-overlay h1 {
-            font-size: 2rem;
-            margin-bottom: 10px;
-            color: #d86cff;
-            text-shadow: 0 0 10px #a020f0;
-        }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Infinite Loop</title>
+  <style>
+    /* 기본 여백 제거 및 전체 화면 설정 */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #000;
+    }
+
+    /* GIF 배경 이미지: 화면 가득 채우기 및 픽셀 선명도 유지 */
+    .bg-gif {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      object-fit: cover; /* 비율을 유지하며 화면을 빈틈없이 꽉 채움 */
+      image-rendering: -webkit-optimize-contrast; /* 크롬/엣지 선명도 보정 */
+      image-rendering: crisp-edges; /* 확대 시 흐려짐 방지 */
+      z-index: 1;
+    }
+
+    /* 브라우저 자동재생 차단을 해제하기 위한 시작 안내 오버레이 */
+    #start-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: rgba(0, 0, 0, 0.55);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 10;
+      cursor: pointer;
+      transition: opacity 0.3s ease;
+    }
+
+    #start-overlay p {
+      color: #fff;
+      font-family: sans-serif;
+      font-size: 1.5rem;
+      font-weight: bold;
+      padding: 16px 32px;
+      border: 2px solid #fff;
+      border-radius: 12px;
+      background: rgba(0, 0, 0, 0.6);
+      user-select: none;
+    }
+  </style>
 </head>
 <body>
 
-    <div id="start-overlay">
-        <h1>화면을 터치하세요!</h1>
-        <p>노래는 한 곡씩 차례대로, 효과음은 동시에 무한 재생됩니다.</p>
-    </div>
+  <!-- GitHub 이미지에 있는 GIF 파일 -->
+  <img src="six-sevan.gif" alt="Background GIF" class="bg-gif">
 
-    <img id="meme-image" src="six-sevan.gif" alt="Meme Image">
+  <!-- 클릭 유도 오버레이 (재생 시작 후 사라짐) -->
+  <div id="start-overlay">
+    <p>화면을 클릭하면 무한 재생이 시작됩니다 🔊</p>
+  </div>
 
-    <script>
-        const overlay = document.getElementById('start-overlay');
+  <script>
+    // 1. 순차적으로 돌아가며 무한 반복할 트랙 (gubby, tiki, yara)
+    const sequentialTracks = [
+      "gubby this gubby that.mp3",
+      "TIKI TIKI.mp3",
+      "Yara Yara Ya Phonk (Slowed).mp3"
+    ];
 
-        // 1. 노래 4곡: 한 곡이 끝나면 다음 곡이 따로 나옴 (무한 반복)
-        const songFiles = [
-            "gubby this gubby that.mp3",
-            "TIKI TIKI.mp3",
-            "Yara Yara Ya Phonk (Slowed).mp3",
-            "My little Soda Pop.mp3"
-        ];
+    // 2. 배경에서 계속 동시에 무한 반복할 나머지 음원들
+    const simultaneousTracks = [
+      "My little Soda Pop.mp3",
+      "bark-fart-sfx_144bpm.wav",
+      "ogryzek-type-bass-aura_C_major.wav",
+      "ogryzek-type-bass-aura_G.wav",
+      "ogryzek-type-plucked-synth-aura_C.wav"
+    ];
 
-        // 2. 효과음 4개: 처음부터 끝까지 동시에 겹쳐서 계속 나옴
-        const sfxFiles = [
-            "bark-fart-sfx_144bpm.wav",
-            "ogryzek-type-bass-aura_C_major.wav",
-            "ogryzek-type-bass-aura_G.wav",
-            "ogryzek-type-plucked-synth-aura_C.wav"
-        ];
+    let isPlaying = false;
+    let seqIndex = 0;
 
-        // 효과음 세팅 (동시 무한 반복)
-        const sfxAudios = sfxFiles.map(file => {
-            const audio = new Audio(encodeURIComponent(file));
-            audio.loop = true;
-            audio.preload = 'auto';
-            return audio;
-        });
+    // 순차 재생 오디오 객체 설정
+    const seqAudio = new Audio();
+    seqAudio.volume = 0.8;
 
-        // 노래 세팅 (한 곡씩 순차 재생)
-        let currentIndex = 0;
-        const songPlayer = new Audio(encodeURIComponent(songFiles[currentIndex]));
-        songPlayer.preload = 'auto';
+    function playNextSequential() {
+      // 공백이나 특수문자가 포함된 파일명을 안전하게 불러오기 위해 encodeURI 사용
+      seqAudio.src = encodeURI(sequentialTracks[seqIndex]);
+      seqAudio.play().catch(err => console.log("재생 대기 중:", err));
+      seqIndex = (seqIndex + 1) % sequentialTracks.length;
+    }
 
-        songPlayer.addEventListener('ended', () => {
-            currentIndex = (currentIndex + 1) % songFiles.length;
-            songPlayer.src = encodeURIComponent(songFiles[currentIndex]);
-            songPlayer.play().catch(e => console.log("다음 곡 재생 대기:", e));
-        });
+    // 한 곡이 끝나면 자동으로 다음 곡 재생
+    seqAudio.addEventListener("ended", playNextSequential);
 
-        function playAllForce() {
-            songPlayer.muted = false;
-            songPlayer.volume = 1.0;
-            songPlayer.play().catch(e => console.log("노래 재생 대기:", e));
+    // 동시 재생 오디오 객체 배열 생성
+    const simAudios = simultaneousTracks.map(file => {
+      const audio = new Audio(encodeURI(file));
+      audio.loop = true; // 개별 파일 무한 반복
+      audio.volume = 0.6;
+      return audio;
+    });
 
-            sfxAudios.forEach(audio => {
-                audio.muted = false;
-                audio.volume = 1.0;
-                audio.play().catch(e => console.log("효과음 재생 대기:", e));
-            });
+    // 전체 재생 시작 함수
+    function startAllAudio() {
+      if (isPlaying) return;
+      isPlaying = true;
 
-            overlay.style.display = 'none';
-        }
+      // 오버레이 숨기기
+      const overlay = document.getElementById("start-overlay");
+      overlay.style.opacity = "0";
+      setTimeout(() => overlay.remove(), 300);
 
-        overlay.addEventListener('click', playAllForce);
-        overlay.addEventListener('touchstart', playAllForce);
+      // 순차 트랙 시작
+      playNextSequential();
 
-        window.addEventListener('load', () => {
-            const allPromises = [
-                songPlayer.play(),
-                ...sfxAudios.map(a => a.play())
-            ];
+      // 동시 트랙 모두 시작
+      simAudios.forEach(audio => {
+        audio.play().catch(err => console.log("동시 재생 오류:", err));
+      });
+    }
 
-            Promise.all(allPromises)
-                .then(() => {
-                    overlay.style.display = 'none';
-                })
-                .catch(() => {});
-        });
-    </script>
+    // 페이지 로드 즉시 자동 재생 시도 (브라우저가 허용할 경우 바로 재생됨)
+    window.addEventListener("load", () => {
+      seqAudio.src = encodeURI(sequentialTracks[0]);
+      seqAudio.play().then(() => {
+        // 자동 재생이 차단되지 않고 성공한 경우
+        isPlaying = true;
+        seqIndex = 1;
+        document.getElementById("start-overlay").remove();
+        simAudios.forEach(audio => audio.play());
+      }).catch(() => {
+        // 브라우저 정책으로 자동 재생이 막힌 경우 클릭 이벤트 대기
+        console.log("사용자 클릭 대기 중");
+      });
+    });
+
+    // 화면 어디든 클릭하거나 키보드를 누르면 즉시 재생 시작
+    document.addEventListener("click", startAllAudio);
+    document.addEventListener("touchstart", startAllAudio);
+    document.addEventListener("keydown", startAllAudio);
+  </script>
 </body>
 </html>
-
